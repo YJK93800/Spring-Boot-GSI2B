@@ -69,7 +69,7 @@
     </div>
   </main>
 </div>
-<script>window.CSRF_TOKEN = "${fn:escapeXml(sessionScope.csrfToken)}";</script>
+<script>window.CSRF_TOKEN = "${fn:escapeXml(_csrf.token)}";</script>
 <script src="${ctx}/js/app.js"></script>
 <script src="${ctx}/js/assistant.js"></script>
 </body>

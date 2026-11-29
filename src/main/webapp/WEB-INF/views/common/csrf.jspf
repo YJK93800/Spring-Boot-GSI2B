@@ -1,4 +1,4 @@
 <%-- Jeton anti-CSRF à placer dans chaque formulaire POST.
-     Le jeton est créé par UserSession.csrfToken (appelé par CsrfFilter à chaque requête),
-     renouvelé à la connexion, et vérifié par CsrfFilter sur les POST. --%>
-<input type="hidden" name="csrfToken" value="${sessionScope.csrfToken}">
+     Le jeton est géré par Spring Security (voir SecurityConfig) : il est exposé dans la requête
+     sous "_csrf", renouvelé à la connexion, et vérifié automatiquement sur chaque POST. --%>
+<input type="hidden" name="${_csrf.parameterName}" value="${_csrf.token}">
