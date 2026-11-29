@@ -11,19 +11,66 @@ import org.springframework.data.repository.query.Param;
 import java.time.LocalDate;
 import java.util.Collection;
 import java.util.List;
+import java.util.Optional;
 
 /**
- * Accès aux paiements ({@link Payment}). Remplacera {@code PaymentDao}.
+ * Accès aux paiements ({@link Payment}). Remplace {@code PaymentDao}.
  * <p>
- * Pour l'instant, ce dont ont besoin le tableau de bord du client et l'échéancier des contrats
- * ({@code PaymentSchedule}). À compléter avec les autres requêtes de {@code PaymentDao}
- * ({@code findById} avec contrat et client, {@code findAll}, {@code countByClient}, {@code findUnpaidDueUntil})
- * lors de la migration des paiements.
+ * Les requêtes de lecture chargent aussi le contrat et son client ({@code join fetch}) :
+ * les pages les affichent après la fin de la transaction.
  */
 public interface PaymentRepository extends JpaRepository<Payment, Long> {
 
     /** Début des requêtes de lecture : paiement + contrat + client. */
     String SELECT = "select p from Payment p join fetch p.contract c join fetch c.client cl";
+
+    /**
+     * Paiement avec son contrat et son client (remplace {@code PaymentDao.findById}).
+     *
+     * @param id identifiant du paiement
+     * @return le paiement, ou vide s'il n'existe pas
+     */
+    @Query(SELECT + " where p.id = :id")
+    Optional<Payment> findWithDetailsById(@Param("id") Long id);
+
+    /**
+     * Tous les paiements, de l'échéance la plus lointaine à la plus proche (remplace {@code PaymentDao.findAll}).
+     *
+     * @return tous les paiements
+     */
+    @Query(SELECT + " order by p.dueDate desc, p.id desc")
+    List<Payment> findAllWithDetails();
+
+    /**
+     * Nombre de paiements d'un client, sans les charger. Requête générée d'après le nom
+     * ({@code contract.client.id}).
+     *
+     * @param clientId identifiant du client
+     * @return le nombre de paiements
+     */
+    long countByContractClientId(Long clientId);
+
+    /**
+     * Échéances non payées dues au plus tard à une date, par date puis numéro de contrat
+     * (liste « à encaisser » de l'agent).
+     *
+     * @param unpaid statuts non payés ({@link PaymentStatus#UNPAID})
+     * @param until  date limite incluse
+     * @return les échéances, avec leur contrat et le client
+     */
+    @Query(SELECT + " where p.status in (:unpaid) and p.dueDate <= :until order by p.dueDate, c.number")
+    List<Payment> findByStatusInDueUntil(@Param("unpaid") Collection<PaymentStatus> unpaid,
+                                         @Param("until") LocalDate until);
+
+    /**
+     * Échéances non payées (en attente ou en retard) dues au plus tard à {@code until}.
+     *
+     * @param until date limite incluse
+     * @return les échéances à encaisser
+     */
+    default List<Payment> findUnpaidDueUntil(LocalDate until) {
+        return findByStatusInDueUntil(PaymentStatus.UNPAID, until);
+    }
 
     /**
      * Paiements d'un client, de l'échéance la plus lointaine à la plus proche.

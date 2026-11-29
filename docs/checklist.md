@@ -121,13 +121,15 @@ Client et admin
 - [ ] Tester en agent : créer une garantie (nom déjà pris refusé, franchise > plafond refusée), la modifier, supprimer une garantie inutilisée, essayer de supprimer une garantie utilisée par un contrat (refusé avec message)
 
 ### Paiements (2.6)
-Responsable :
-- [ ] `PaymentDao` → compléter `PaymentRepository` (existe déjà, avec `findByClient`, `findByContract` et `markOverdue`) : `findById` avec contrat et client, `findAll`, `countByClient`, `findUnpaidDueUntil`
-- [x] `PaymentSchedule` → `@Service` (fait avec les contrats)
-- [ ] `PaymentService` → `@Service` (`markOverdue` est maintenant dans `PaymentSchedule`, appelé par `ContractExpirationJob`)
-- [ ] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
-- [ ] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`
+- [x] `PaymentDao` → `PaymentRepository` (toutes les requêtes)
+- [x] `PaymentSchedule` → `@Service` (fait avec les contrats ; contient aussi `markOverdue`)
+- [x] `PaymentService` → `@Service`
+- [x] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
+- [x] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`
 - [x] Copier `util/Formats.java` (utilisé par `AgentPaymentsServlet`)
+- [ ] Tester en agent : onglets et recherche, résumé (payé, dû, retards, prochaine échéance), bouton « Encaisser » qui pré-sélectionne l'échéance, encaissement (mode et date obligatoires, date future refusée, échéance déjà payée ou annulée refusée)
+- [ ] Tester en admin : `/admin/payments` sans formulaire d'encaissement
+- [ ] Tester en client : `/client/payments`, onglets, `?contractId=` d'un de ses contrats, contrat d'un autre client → 404
 
 ### Assistant IA (2.7)
 Responsable :
