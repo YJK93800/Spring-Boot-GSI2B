@@ -58,10 +58,9 @@ Les JSP ne changent pas : garder les mêmes noms d'attributs et les mêmes URL.
 - [x] `ClientDashboardService` → `@Service` (page d'arrivée du client après la connexion)
 - [x] `ClientDashboardServlet` (`/client/dashboard`) → `ClientDashboardController`
 - [ ] Tester : compteurs (contrats, actifs, en attente, primes, sinistres en cours), contrats récents avec garanties, dernier sinistre, prochaine échéance, derniers paiements
-
-Responsable :
-- [ ] `HistoryService` → `@Service`
-- [ ] `ClientHistoryServlet` (`/client/history`) → `ClientHistoryController`
+- [x] `HistoryService` → `@Service`
+- [x] `ClientHistoryServlet` (`/client/history`) → `ClientHistoryController`
+- [ ] Tester : sinistres et contrats dans l'ordre, du plus récent au plus ancien, liens vers le détail, conversation avec l'assistant (messages déjà enregistrés avec la version JEE)
 
 ### Profil (2.1)
 - [x] `UserService` → `@Service` (utilise `UserRepository`)
@@ -117,7 +116,7 @@ Responsable :
 Responsable :
 - [ ] `AiClient`, `GeminiAiClient` → `@Component` ; clé lue avec `@Value("${gemini.api-key}")` au lieu de `AppConfig` (déjà dans `application.properties` et `.env.example`)
 - [ ] Ajouter `gemini.model` dans `application.properties` si `AppConfig.geminiModel()` est utilisé
-- [ ] `AiMessageDao` → `AiMessageRepository`
+- [x] `AiMessageDao` → `AiMessageRepository` (`findRecentByClient` ; ajouter ce dont `AssistantService` a besoin)
 - [ ] `AssistantService` → `@Service` (recevoir le client IA par injection, plus de `new GeminiAiClient()`)
 - [ ] `AssistantServlet` (`/client/assistant`, `/client/assistant/message`) → `AssistantController` ; la réponse JSON devient une méthode `@ResponseBody` qui renvoie une `Map` (plus d'`ObjectMapper` à la main)
 - [ ] Vérifier que `assistant.js` passe le CSRF (en-tête `X-CSRF-Token` + `window.CSRF_TOKEN`, déjà adapté dans `assistant.jsp`)
