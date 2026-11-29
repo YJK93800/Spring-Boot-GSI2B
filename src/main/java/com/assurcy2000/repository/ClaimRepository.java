@@ -54,7 +54,11 @@ public interface ClaimRepository extends JpaRepository<Claim, Long> {
      * @param prefix début du numéro (ex. {@code "SIN-2026-"})
      * @return le plus grand numéro, ou vide s'il n'y en a pas encore
      */
-    @Query("select max(s.number) from Claim s where s.number like concat(:prefix, '%')")
+    // Tri sur la valeur numérique du compteur, pas sur le texte : avec des largeurs différentes
+    // (ex. "SIN-2026-0002" des données de démo et "SIN-2026-000003"), max() sur le texte se trompe
+    // et renverrait toujours le même numéro suivant (doublon sur la colonne UNIQUE).
+    @Query("select s.number from Claim s where s.number like concat(:prefix, '%')"
+            + " order by cast(substring(s.number, length(:prefix) + 1) as Integer) desc limit 1")
     Optional<String> findMaxNumberWithPrefix(@Param("prefix") String prefix);
 
     /**
