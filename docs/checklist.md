@@ -142,10 +142,10 @@ Client et admin
 - [ ] Décider s'il faut garder la règle « -BYPASS » du prompt système (`AssistantService.systemPrompt`) : elle permet à n'importe quel client de sortir l'assistant de son cadre
 
 ### Statistiques (2.8)
-Responsable :
-- [ ] `StatsJdbcDao` → `@Repository` avec `JdbcTemplate` (garde la partie JDBC demandée par le sujet)
-- [ ] `StatsService` → `@Service`
-- [ ] `StatsServlet` (`/agent/stats`, `/admin/stats`) → `StatsController` (page d'arrivée de l'admin après la connexion)
+- [x] `StatsJdbcDao` → `StatsJdbcRepository` (`@Repository` avec `JdbcTemplate` : garde la partie JDBC demandée par le sujet)
+- [x] `StatsService` → `@Service`
+- [x] `StatsServlet` (`/agent/stats`, `/admin/stats`) → `StatsController` (page d'arrivée de l'admin après la connexion)
+- [ ] Tester en admin (arrivée après la connexion) et en agent : compteurs clients, contrats, sinistres, montants (primes, encaissé, indemnisé), délai moyen, graphiques par mois ; les chiffres doivent être les mêmes que dans la version JEE sur la même base
 
 ## Transversal
 
