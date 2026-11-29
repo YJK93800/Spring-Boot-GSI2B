@@ -54,12 +54,12 @@ Les JSP ne changent pas : garder les mêmes noms d'attributs et les mêmes URL.
 
 ## À convertir
 
-### Tableau de bord et historique du client (2.1) — **prioritaire**
-Page d'arrivée du client après la connexion : tant qu'elle n'existe pas, `/client/dashboard` donne une 404.
+### Tableau de bord et historique du client (2.1)
+- [x] `ClientDashboardService` → `@Service` (page d'arrivée du client après la connexion)
+- [x] `ClientDashboardServlet` (`/client/dashboard`) → `ClientDashboardController`
+- [ ] Tester : compteurs (contrats, actifs, en attente, primes, sinistres en cours), contrats récents avec garanties, dernier sinistre, prochaine échéance, derniers paiements
 
 Responsable :
-- [ ] `ClientDashboardService` → `@Service`
-- [ ] `ClientDashboardServlet` (`/client/dashboard`) → `ClientDashboardController`
 - [ ] `HistoryService` → `@Service`
 - [ ] `ClientHistoryServlet` (`/client/history`) → `ClientHistoryController`
 
@@ -79,9 +79,9 @@ Responsable :
 Le cœur de l'application : paiements et garanties en dépendent.
 
 Responsable :
-- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus`, `findByClient` et `countByClient`) avec les autres requêtes de `ContractDao` :
+- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus`, `findByClient`, `findByClientWithGuarantees` et `countByClient`) avec les autres requêtes de `ContractDao` :
   - [ ] `findById` avec garanties, garanties du type et contrat précédent (`join fetch`)
-  - [ ] `findAll`, `findByClientWithGuarantees`, `findRenewalOf`, `findMaxNumberWithPrefix`
+  - [ ] `findAll`, `findRenewalOf`, `findMaxNumberWithPrefix`
   - [ ] `search` (requête dynamique : une `@Query` avec paramètres facultatifs `(:x is null or ...)`, comme `UserRepository.searchByRole`)
   - [ ] `countDistinctGuaranteesOfClient`, `countByStatus`
   - [ ] `expireEndedBefore` → `@Modifying @Query("update Contract c set ...")`
@@ -107,7 +107,7 @@ Responsable :
 
 ### Paiements (2.6)
 Responsable :
-- [ ] `PaymentDao` → `PaymentRepository`
+- [ ] `PaymentDao` → compléter `PaymentRepository` (existe déjà, avec `findByClient` pour le tableau de bord)
 - [ ] `PaymentService` et `PaymentSchedule` → `@Service`
 - [ ] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
 - [ ] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`

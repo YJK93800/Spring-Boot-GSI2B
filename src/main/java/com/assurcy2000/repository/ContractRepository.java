@@ -6,6 +6,7 @@ import org.springframework.data.jpa.repository.JpaRepository;
 import org.springframework.data.jpa.repository.Query;
 import org.springframework.data.repository.query.Param;
 
+import java.util.Collection;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -13,7 +14,7 @@ import java.util.stream.Collectors;
 /**
  * Accès aux contrats ({@link Contract}). Remplacera {@code ContractDao}.
  * <p>
- * Pour l'instant, seulement ce dont les sinistres et la fiche client ont besoin ({@code findById}
+ * Pour l'instant, seulement ce dont les sinistres, la fiche client et le tableau de bord ont besoin ({@code findById}
  * vient de {@link JpaRepository}). À compléter avec les autres requêtes de {@code ContractDao} lors
  * de la migration des contrats.
  */
@@ -40,6 +41,18 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
      */
     @Query(SELECT + " where cl.id = :clientId order by c.startDate desc")
     List<Contract> findByClient(@Param("clientId") Long clientId);
+
+    /**
+     * Contrats d'un client avec leurs garanties (une seule requête), du plus récent au plus ancien.
+     *
+     * @param clientId identifiant du client
+     * @param statuses statuts retenus
+     * @return les contrats, avec leur client, leur type d'assurance, leur agent et leurs garanties
+     */
+    @Query(SELECT + " left join fetch c.guarantees"
+            + " where cl.id = :clientId and c.status in (:statuses) order by c.startDate desc")
+    List<Contract> findByClientWithGuarantees(@Param("clientId") Long clientId,
+                                              @Param("statuses") Collection<ContractStatus> statuses);
 
     /**
      * Lignes (id du client, nombre de contrats) ; utiliser plutôt {@link #countByClient}.
