@@ -27,6 +27,17 @@ public final class Ids {
     }
 
     /**
+     * Identifiant facultatif (remplace {@code BaseServlet.optionalIdParam}).
+     *
+     * @param raw valeur du paramètre (peut être {@code null})
+     * @return l'identifiant, ou {@code null} si le paramètre est absent ou vide
+     * @throws NotFoundException si la valeur est présente mais n'est pas un nombre
+     */
+    public static Long optional(String raw) {
+        return Strings.trimToEmpty(raw).isEmpty() ? null : required(raw);
+    }
+
+    /**
      * Valeur d'enum facultative (ex. le filtre {@code ?status=ACCEPTE}) ; remplace {@code RequestParams.optionalEnum}.
      *
      * @param raw  valeur du paramètre (peut être {@code null})

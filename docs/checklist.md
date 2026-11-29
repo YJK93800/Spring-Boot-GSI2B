@@ -69,21 +69,21 @@ Responsable :
 - [ ] Tester : modifier téléphone et adresse, email déjà pris, changer le mot de passe (mauvais puis bon mot de passe actuel)
 
 ### Utilisateurs côté agent et admin (2.1)
-Responsable :
 - [x] `AdminUsersServlet` (`/admin/users`) et `AdminUserEditServlet` (`/admin/users/edit`) → `AdminUserController`
 - [ ] Tester en admin : désactiver un compte (puis essayer de s'y connecter), changer un rôle, corriger un nom, essayer sur son propre compte (refusé)
-- [ ] `ClientService` → `@Service`
-- [ ] `AgentClientsServlet` (`/agent/clients`) → `AgentClientController`
+- [x] `ClientService` → `@Service`
+- [x] `AgentClientsServlet` (`/agent/clients`) → `AgentClientController`
+- [ ] Tester en agent : recherche (nom, email, téléphone), nombre de contrats, fiche client (contrats et sinistres), corriger le nom d'un client ; `?id=` d'un agent → 404
 
 ### Contrats (2.2)
 Le cœur de l'application : paiements et garanties en dépendent.
 
 Responsable :
-- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus` pour les sinistres) avec les requêtes de `ContractDao` :
+- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus`, `findByClient` et `countByClient`) avec les autres requêtes de `ContractDao` :
   - [ ] `findById` avec garanties, garanties du type et contrat précédent (`join fetch`)
-  - [ ] `findAll`, `findByClient`, `findByClientWithGuarantees`, `findRenewalOf`, `findMaxNumberWithPrefix`
+  - [ ] `findAll`, `findByClientWithGuarantees`, `findRenewalOf`, `findMaxNumberWithPrefix`
   - [ ] `search` (requête dynamique : une `@Query` avec paramètres facultatifs `(:x is null or ...)`, comme `UserRepository.searchByRole`)
-  - [ ] `countByClient`, `countDistinctGuaranteesOfClient`, `countByStatus`
+  - [ ] `countDistinctGuaranteesOfClient`, `countByStatus`
   - [ ] `expireEndedBefore` → `@Modifying @Query("update Contract c set ...")`
 - [ ] `ContractService` → `@Service`
 - [ ] `AgentContractsServlet` (`/agent/contracts`, `/admin/contracts`) → `AgentContractController`
