@@ -115,10 +115,10 @@ Responsable :
 - [ ] `AdminTypesServlet` (`/admin/types`) → `AdminInsuranceTypeController`
 
 ### Garanties (2.4)
-Responsable :
 - [x] `GuaranteeDao` → `GuaranteeRepository` (fait avec les contrats ; noms : `findAllByOrderByNameAsc`, `findByActiveTrueOrderByNameAsc`)
-- [ ] `GuaranteeService` → `@Service`
-- [ ] `AgentGuaranteesServlet` (`/agent/guarantees`) → `AgentGuaranteeController`
+- [x] `GuaranteeService` → `@Service`
+- [x] `AgentGuaranteesServlet` (`/agent/guarantees`) → `AgentGuaranteeController`
+- [ ] Tester en agent : créer une garantie (nom déjà pris refusé, franchise > plafond refusée), la modifier, supprimer une garantie inutilisée, essayer de supprimer une garantie utilisée par un contrat (refusé avec message)
 
 ### Paiements (2.6)
 Responsable :
