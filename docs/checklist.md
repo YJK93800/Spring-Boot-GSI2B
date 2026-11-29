@@ -1,0 +1,157 @@
+# Migration Spring Boot — Checklist
+
+Mise à jour le 29/11/2026. Cochez les cases dans vos commits au fur et à mesure.
+
+Comptes de démo (données V3) : `client@`, `agent@`, `admin@assurance.local` / `Assurance2026!`.
+
+## Règles de conversion (rappel)
+
+| Version JEE | Version Spring Boot | Exemple déjà fait |
+|---|---|---|
+| `XxxDao extends BaseDao` | `XxxRepository extends JpaRepository` + `@Query` pour les `join fetch` | `UserRepository`, `ClaimRepository` |
+| `new XxxDao()`, `new XxxService()` | injection par le constructeur (`@Service`, `@Controller`) | `ClaimService` |
+| `tx.inTransaction(() -> ...)` | `@Transactional` (ou `@Transactional(readOnly = true)` pour une lecture) | `ClaimService` |
+| `@WebServlet` + `doGet` / `doPost` | `@Controller` + `@GetMapping` / `@PostMapping` (choix par `params = ...`) | `ClientClaimController` |
+| `user(req)` | `@AuthenticationPrincipal SessionUser me` | tous les contrôleurs |
+| `req.setAttribute(...)` + `render(...)` | `model.addAttribute(...)` + `return Views.XXX` | `RegisterController` |
+| `redirect(req, resp, "/x")` | `return "redirect:/x"` | `RegisterController` |
+| `rejectForm(req, resp, errors)` | `model.addAttribute(FormView.ERRORS, errors)` + `response.setStatus(400)` | `ClientClaimController.reject` |
+| `idParam(req, "id")` | `@RequestParam("id") String id` + `Ids.required(id)` (404 si invalide) | `AgentClaimController` |
+| `RequestParams.optionalEnum(...)` | `Ids.optionalEnum(...)` | `AgentClaimController` |
+| `Part` (multipart) | `MultipartFile`, converti en `UploadedFile` | `ClientClaimController.files` |
+| `UserSession.success(req, ...)` | inchangé (ajouter `HttpServletRequest request` en paramètre) | `RegisterController` |
+| `AppConfig.xxx()` | propriété dans `application.properties` + `@Value("${...}")` | `AttachmentStorage` |
+| Listener avec `ScheduledExecutorService` | méthode `@Scheduled` (+ `@EnableScheduling`) | — |
+
+Les JSP ne changent pas : garder les mêmes noms d'attributs et les mêmes URL.
+
+## Déjà converti
+
+### Base du projet
+- [x] Squelette Spring Boot (war, JSP, MySQL, Flyway, `.env` lu par `spring.config.import`)
+- [x] Classe principale dans `com.assurcy2000`
+- [x] Modèle, enums, DTO, `Validation`, exceptions, migrations SQL, webapp copiés
+- [x] Encodage UTF-8 des JSP et `.jspf` (`JspConfig`, remplace le `jsp-config` du `web.xml`)
+- [x] Pages d'erreur 403 / 404 / 500 (`GlobalExceptionHandler`, `views/error.jsp`)
+- [ ] Vérifier que `./mvnw spring-boot:run` démarre (Flyway OK, Hibernate `validate` OK)
+
+### Authentification et rôles (2.1)
+- [x] Connexion / déconnexion avec Spring Security (`SecurityConfig`, `AppAuthenticationProvider` → `AuthService.login`)
+- [x] Inscription (`RegisterController`)
+- [x] Règles d'accès par rôle (`AccessRules`, ex-`RoleFilter`) et CSRF (`csrf.jspf`, jeton `_csrf`)
+- [x] Page demandée avant la connexion retrouvée après (`LoginSuccessHandler`)
+- [x] `UserRepository`, `RoleRepository`
+- [ ] Tester : mauvais mot de passe (message + email conservé), compte désactivé, inscription (champ vide, moins de 18 ans, email pris, inscription valide)
+- [ ] Tester : client sur `/admin/users` → 403 ; déconnexion → « Vous avez été déconnecté. » (accents corrects)
+
+### Sinistres (2.5)
+- [x] `ClaimRepository`, `ClaimAttachmentRepository`, `ClaimCommentRepository`, `ClaimHistoryRepository`
+- [x] `ClaimService` (suppression des fichiers copiés si la transaction est annulée)
+- [x] `ClientClaimController` (`/client/claims`) et `AgentClaimController` (`/agent/claims`, `/admin/claims`)
+- [ ] Tester côté client : déclaration avec pièce jointe, erreur de saisie (formulaire réaffiché), ajout de pièces, ouverture d'une pièce
+- [ ] Tester côté agent : DECLARE → EN_ANALYSE → ACCEPTE → INDEMNISE, refus, commentaire, recherche et onglets
+- [ ] Tester côté admin : lecture seule sur `/admin/claims`
+
+## À convertir
+
+### Tableau de bord et historique du client (2.1) — **prioritaire**
+Page d'arrivée du client après la connexion : tant qu'elle n'existe pas, `/client/dashboard` donne une 404.
+
+Responsable :
+- [ ] `ClientDashboardService` → `@Service`
+- [ ] `ClientDashboardServlet` (`/client/dashboard`) → `ClientDashboardController`
+- [ ] `HistoryService` → `@Service`
+- [ ] `ClientHistoryServlet` (`/client/history`) → `ClientHistoryController`
+
+### Profil (2.1)
+Responsable :
+- [ ] `UserService` → `@Service` (utilise `UserRepository`, déjà prêt)
+- [ ] `ProfileServlet` (`/profile`) → `ProfileController`
+- [ ] Après une modification, appeler `UserSession.refresh(...)` (la sidebar lit `sessionScope.currentUser`)
+
+### Utilisateurs côté agent et admin (2.1)
+Responsable :
+- [ ] `AdminUsersServlet` (`/admin/users`) → `AdminUserController`
+- [ ] `AdminUserEditServlet` (`/admin/users/edit`) → même contrôleur ou `AdminUserEditController`
+- [ ] `ClientService` → `@Service`
+- [ ] `AgentClientsServlet` (`/agent/clients`) → `AgentClientController`
+
+### Contrats (2.2)
+Le cœur de l'application : paiements et garanties en dépendent.
+
+Responsable :
+- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus` pour les sinistres) avec les requêtes de `ContractDao` :
+  - [ ] `findById` avec garanties, garanties du type et contrat précédent (`join fetch`)
+  - [ ] `findAll`, `findByClient`, `findByClientWithGuarantees`, `findRenewalOf`, `findMaxNumberWithPrefix`
+  - [ ] `search` (requête dynamique : une `@Query` avec paramètres facultatifs `(:x is null or ...)`, comme `UserRepository.searchByRole`)
+  - [ ] `countByClient`, `countDistinctGuaranteesOfClient`, `countByStatus`
+  - [ ] `expireEndedBefore` → `@Modifying @Query("update Contract c set ...")`
+- [ ] `ContractService` → `@Service`
+- [ ] `AgentContractsServlet` (`/agent/contracts`, `/admin/contracts`) → `AgentContractController`
+- [ ] `ContractFormServlet` (`/agent/contracts/edit`) → `ContractFormController`
+- [ ] `ContractActionServlet` (`/agent/contracts/action`, `/agent/contracts/terminate`) → `ContractActionController`
+- [ ] `ClientContractsServlet` (`/client/contracts`) → `ClientContractController`
+- [ ] `ClientGuaranteesServlet` (`/client/guarantees`) → `ClientGuaranteeController`
+- [ ] `ContractExpirationListener` → méthode `@Scheduled(fixedRate = ...)` dans un `@Component`, et `@EnableScheduling` sur `AssurCy2000Application`
+
+### Types d'assurance (2.3)
+Responsable :
+- [ ] `InsuranceTypeDao` → `InsuranceTypeRepository`
+- [ ] `InsuranceTypeService` → `@Service`
+- [ ] `AdminTypesServlet` (`/admin/types`) → `AdminInsuranceTypeController`
+
+### Garanties (2.4)
+Responsable :
+- [ ] `GuaranteeDao` → `GuaranteeRepository`
+- [ ] `GuaranteeService` → `@Service`
+- [ ] `AgentGuaranteesServlet` (`/agent/guarantees`) → `AgentGuaranteeController`
+
+### Paiements (2.6)
+Responsable :
+- [ ] `PaymentDao` → `PaymentRepository`
+- [ ] `PaymentService` et `PaymentSchedule` → `@Service`
+- [ ] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
+- [ ] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`
+- [ ] Copier `util/Formats.java` (utilisé par `AgentPaymentsServlet`)
+
+### Assistant IA (2.7)
+Responsable :
+- [ ] `AiClient`, `GeminiAiClient` → `@Component` ; clé lue avec `@Value("${gemini.api-key}")` au lieu de `AppConfig` (déjà dans `application.properties` et `.env.example`)
+- [ ] Ajouter `gemini.model` dans `application.properties` si `AppConfig.geminiModel()` est utilisé
+- [ ] `AiMessageDao` → `AiMessageRepository`
+- [ ] `AssistantService` → `@Service` (recevoir le client IA par injection, plus de `new GeminiAiClient()`)
+- [ ] `AssistantServlet` (`/client/assistant`, `/client/assistant/message`) → `AssistantController` ; la réponse JSON devient une méthode `@ResponseBody` qui renvoie une `Map` (plus d'`ObjectMapper` à la main)
+- [ ] Vérifier que `assistant.js` passe le CSRF (en-tête `X-CSRF-Token` + `window.CSRF_TOKEN`, déjà adapté dans `assistant.jsp`)
+
+### Statistiques (2.8)
+Responsable :
+- [ ] `StatsJdbcDao` → `@Repository` avec `JdbcTemplate` (garde la partie JDBC demandée par le sujet)
+- [ ] `StatsService` → `@Service`
+- [ ] `StatsServlet` (`/agent/stats`, `/admin/stats`) → `StatsController` (page d'arrivée de l'admin après la connexion)
+
+## Transversal
+
+### Tests (`src/test`)
+Les tests JEE créent les services avec de faux DAO et un faux `TransactionRunner` : à adapter (repositories simulés avec Mockito, ou `@DataJpaTest`).
+- [ ] `PasswordsTest`, `PolicyTest`, `ValidationTest`, `AttachmentStorageTest` (presque sans changement)
+- [ ] `RoleFilterTest` → `AccessRulesTest`
+- [ ] `AuthServiceTest`, `UserServiceTest`
+- [ ] `ClaimAttachmentTest`, `ClaimCommentTest`, `ClaimHistoryTest`
+- [ ] `ContractServiceTest`, `ContractCreationTest`, `ContractUpdateTest`, `ContractActionsTest`, `TestContractServices`
+- [ ] `ClientDashboardServiceTest`, `ClientGuaranteesTest`, `HistoryServiceTest`
+- [ ] `GuaranteeServiceTest`, `InsuranceTypeServiceTest`
+- [ ] `PaymentServiceTest`, `PaymentScheduleTest`, `FakePaymentDao`
+- [ ] `AssurCy2000ApplicationTests` (généré par Initializr) : demande la base ; lancer `./mvnw package -DskipTests` si MySQL n'est pas démarré
+
+### Projet
+- [ ] `docker-compose.yaml` : retirer les `container_name` (conflit avec les conteneurs du projet JEE)
+- [ ] Supprimer `src/main/resources/static` et `templates` (vides, créés par Initializr) et `HELP.md`
+- [ ] `README.md` : comment lancer (`.env`, `docker compose up -d`, `./mvnw spring-boot:run`, `http://localhost:8080/AssurCY2000`)
+- [ ] `docs/conception` : copier le MCD et le diagramme de classes du projet JEE ; remplacer les DAO par les repositories
+
+### Vérifications finales
+- [ ] `./mvnw package` sans erreur
+- [ ] Chaque lien de la sidebar ouvre une page (client, agent, admin)
+- [ ] Accents corrects sur toutes les pages (fragments `.jspf` compris)
+- [ ] Tous les formulaires POST passent (pas de 403 CSRF), y compris l'envoi de fichiers et l'assistant
+- [ ] Aucune 500 sur un id inexistant ou invalide (`?id=abc`, `?id=99999` → 404)
