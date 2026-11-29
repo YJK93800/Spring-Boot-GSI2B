@@ -2,7 +2,6 @@ services:
   mysql:
     image: mysql:8.0
     command: --log-bin-trust-function-creators=1
-    container_name: assurance-mysql
     restart: unless-stopped
     environment:
       MYSQL_ROOT_PASSWORD: ${MYSQL_ROOT_PASSWORD}
@@ -21,7 +20,6 @@ services:
 
   phpmyadmin:
     image: phpmyadmin
-    container_name: assurance-phpmyadmin
     environment:
       PMA_HOST: mysql
     ports:
