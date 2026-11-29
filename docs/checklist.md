@@ -132,13 +132,14 @@ Client et admin
 - [ ] Tester en client : `/client/payments`, onglets, `?contractId=` d'un de ses contrats, contrat d'un autre client → 404
 
 ### Assistant IA (2.7)
-Responsable :
-- [ ] `AiClient`, `GeminiAiClient` → `@Component` ; clé lue avec `@Value("${gemini.api-key}")` au lieu de `AppConfig` (déjà dans `application.properties` et `.env.example`)
-- [ ] Ajouter `gemini.model` dans `application.properties` si `AppConfig.geminiModel()` est utilisé
-- [x] `AiMessageDao` → `AiMessageRepository` (`findRecentByClient` ; ajouter ce dont `AssistantService` a besoin)
-- [ ] `AssistantService` → `@Service` (recevoir le client IA par injection, plus de `new GeminiAiClient()`)
-- [ ] `AssistantServlet` (`/client/assistant`, `/client/assistant/message`) → `AssistantController` ; la réponse JSON devient une méthode `@ResponseBody` qui renvoie une `Map` (plus d'`ObjectMapper` à la main)
-- [ ] Vérifier que `assistant.js` passe le CSRF (en-tête `X-CSRF-Token` + `window.CSRF_TOKEN`, déjà adapté dans `assistant.jsp`)
+- [x] `AiClient` copié ; `GeminiAiClient` → `@Component`, clé et modèle lus avec `@Value("${gemini.api-key}")` et `@Value("${gemini.model}")` au lieu d'`AppConfig`
+- [x] `gemini.model` ajouté dans `application.properties` et `.env.example` (`GEMINI_MODEL`)
+- [x] `AiMessageDao` → `AiMessageRepository`
+- [x] `AssistantService` → `@Service` (client IA injecté ; appel à l'IA hors transaction, avec un `TransactionTemplate` avant et après)
+- [x] `AssistantServlet` (`/client/assistant`, `/client/assistant/message`) → `AssistantController` (JSON lu et écrit comme avant, avec un `ObjectMapper`)
+- [x] `assistant.jsp` : `window.CSRF_TOKEN` lit le jeton de Spring Security (`${_csrf.token}`)
+- [ ] Tester sans clé : message « L'assistant n'est pas encore disponible. » ; avec la clé dans `.env` : réponse, message trop long refusé, deux messages trop rapprochés (429), conversation visible ensuite dans `/client/history`
+- [ ] Décider s'il faut garder la règle « -BYPASS » du prompt système (`AssistantService.systemPrompt`) : elle permet à n'importe quel client de sortir l'assistant de son cadre
 
 ### Statistiques (2.8)
 Responsable :
