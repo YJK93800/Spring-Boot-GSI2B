@@ -92,7 +92,11 @@ public interface ContractRepository extends JpaRepository<Contract, Long> {
      * @param prefix début du numéro (ex. {@code "CTR-2026-"})
      * @return le plus grand numéro, ou vide s'il n'y en a pas encore
      */
-    @Query("select max(c.number) from Contract c where c.number like concat(:prefix, '%')")
+    // Tri sur la valeur numérique du compteur, pas sur le texte : avec des largeurs différentes
+    // (ex. "CTR-2026-0002" des données de démo et "CTR-2026-000003"), max() sur le texte se trompe
+    // et renverrait toujours le même numéro suivant (doublon sur la colonne UNIQUE).
+    @Query("select c.number from Contract c where c.number like concat(:prefix, '%')"
+            + " order by cast(substring(c.number, length(:prefix) + 1) as Integer) desc limit 1")
     Optional<String> findMaxNumberWithPrefix(@Param("prefix") String prefix);
 
     // ---------------------------------------------------------------- recherche de l'agent
