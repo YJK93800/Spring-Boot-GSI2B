@@ -109,10 +109,10 @@ Client et admin
 - [ ] Au démarrage, la tâche d'expiration tourne (message dans les logs s'il y a des contrats à expirer)
 
 ### Types d'assurance (2.3)
-Responsable :
 - [x] `InsuranceTypeDao` → `InsuranceTypeRepository` (fait avec les contrats)
-- [ ] `InsuranceTypeService` → `@Service`
-- [ ] `AdminTypesServlet` (`/admin/types`) → `AdminInsuranceTypeController`
+- [x] `InsuranceTypeService` → `@Service`
+- [x] `AdminTypesServlet` (`/admin/types`) → `AdminInsuranceTypeController`
+- [ ] Tester en admin : créer un type (nom pris refusé, prix ≤ 0 refusé, aucune garantie refusée), modifier ses garanties, le désactiver (il disparaît du formulaire de contrat), supprimer un type inutilisé, essayer de supprimer un type utilisé (refusé avec message)
 
 ### Garanties (2.4)
 - [x] `GuaranteeDao` → `GuaranteeRepository` (fait avec les contrats ; noms : `findAllByOrderByNameAsc`, `findByActiveTrueOrderByNameAsc`)
