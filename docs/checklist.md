@@ -139,7 +139,6 @@ Client et admin
 - [x] `AssistantServlet` (`/client/assistant`, `/client/assistant/message`) → `AssistantController` (JSON lu et écrit comme avant, avec un `ObjectMapper`)
 - [x] `assistant.jsp` : `window.CSRF_TOKEN` lit le jeton de Spring Security (`${_csrf.token}`)
 - [ ] Tester sans clé : message « L'assistant n'est pas encore disponible. » ; avec la clé dans `.env` : réponse, message trop long refusé, deux messages trop rapprochés (429), conversation visible ensuite dans `/client/history`
-- [ ] Décider s'il faut garder la règle « -BYPASS » du prompt système (`AssistantService.systemPrompt`) : elle permet à n'importe quel client de sortir l'assistant de son cadre
 
 ### Statistiques (2.8)
 - [x] `StatsJdbcDao` → `StatsJdbcRepository` (`@Repository` avec `JdbcTemplate` : garde la partie JDBC demandée par le sujet)
@@ -149,7 +148,7 @@ Client et admin
 
 ## Transversal
 
-### Tests (`src/test`)
+### Tests (`src/test`) — facultatif, non demandé par le sujet
 Les tests JEE créent les services avec de faux DAO et un faux `TransactionRunner` : à adapter (repositories simulés avec Mockito, ou `@DataJpaTest`).
 - [ ] `PasswordsTest`, `PolicyTest`, `ValidationTest`, `AttachmentStorageTest` (presque sans changement)
 - [ ] `RoleFilterTest` → `AccessRulesTest`
@@ -162,10 +161,10 @@ Les tests JEE créent les services avec de faux DAO et un faux `TransactionRunne
 - [ ] `AssurCy2000ApplicationTests` (généré par Initializr) : demande la base ; lancer `./mvnw package -DskipTests` si MySQL n'est pas démarré
 
 ### Projet
-- [ ] `docker-compose.yaml` : retirer les `container_name` (conflit avec les conteneurs du projet JEE)
-- [ ] Supprimer `src/main/resources/static` et `templates` (vides, créés par Initializr) et `HELP.md`
-- [ ] `README.md` : comment lancer (`.env`, `docker compose up -d`, `./mvnw spring-boot:run`, `http://localhost:8080/AssurCY2000`)
-- [ ] `docs/conception` : copier le MCD et le diagramme de classes du projet JEE ; remplacer les DAO par les repositories
+- [x] `docker-compose.yaml` : retirer les `container_name` (conflit avec les conteneurs du projet JEE)
+- [ ] Supprimer `src/main/resources/static` et `templates` (vides, créés par Initializr), `HELP.md` et `.smarttomcat/`
+- [x] `README.md` : comment lancer (`.env`, `docker compose up -d`, `./mvnw spring-boot:run`, `http://localhost:8080/AssurCY2000`)
+- [x] `docs/conception` : MCD et diagramme de classes copiés (couche modèle inchangée) ; tableau de correspondance JEE → Spring Boot ajouté au README
 
 ### Vérifications finales
 - [ ] `./mvnw package` sans erreur
