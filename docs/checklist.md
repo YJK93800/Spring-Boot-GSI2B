@@ -64,15 +64,14 @@ Responsable :
 - [ ] `ClientHistoryServlet` (`/client/history`) → `ClientHistoryController`
 
 ### Profil (2.1)
-Responsable :
-- [ ] `UserService` → `@Service` (utilise `UserRepository`, déjà prêt)
-- [ ] `ProfileServlet` (`/profile`) → `ProfileController`
-- [ ] Après une modification, appeler `UserSession.refresh(...)` (la sidebar lit `sessionScope.currentUser`)
+- [x] `UserService` → `@Service` (utilise `UserRepository`)
+- [x] `ProfileServlet` (`/profile`) → `ProfileController` (`UserSession.refresh(...)` après une modification)
+- [ ] Tester : modifier téléphone et adresse, email déjà pris, changer le mot de passe (mauvais puis bon mot de passe actuel)
 
 ### Utilisateurs côté agent et admin (2.1)
 Responsable :
-- [ ] `AdminUsersServlet` (`/admin/users`) → `AdminUserController`
-- [ ] `AdminUserEditServlet` (`/admin/users/edit`) → même contrôleur ou `AdminUserEditController`
+- [x] `AdminUsersServlet` (`/admin/users`) et `AdminUserEditServlet` (`/admin/users/edit`) → `AdminUserController`
+- [ ] Tester en admin : désactiver un compte (puis essayer de s'y connecter), changer un rôle, corriger un nom, essayer sur son propre compte (refusé)
 - [ ] `ClientService` → `@Service`
 - [ ] `AgentClientsServlet` (`/agent/clients`) → `AgentClientController`
 
@@ -112,7 +111,7 @@ Responsable :
 - [ ] `PaymentService` et `PaymentSchedule` → `@Service`
 - [ ] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
 - [ ] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`
-- [ ] Copier `util/Formats.java` (utilisé par `AgentPaymentsServlet`)
+- [x] Copier `util/Formats.java` (utilisé par `AgentPaymentsServlet`)
 
 ### Assistant IA (2.7)
 Responsable :
