@@ -75,39 +75,56 @@ Les JSP ne changent pas : garder les mêmes noms d'attributs et les mêmes URL.
 - [ ] Tester en agent : recherche (nom, email, téléphone), nombre de contrats, fiche client (contrats et sinistres), corriger le nom d'un client ; `?id=` d'un agent → 404
 
 ### Contrats (2.2)
-Le cœur de l'application : paiements et garanties en dépendent.
+- [x] `ContractDao` → `ContractRepository` (toutes les requêtes ; `search` en une `@Query` à paramètres facultatifs, `expireEndedBefore` en `@Modifying`)
+- [x] `ContractService` → `@Service` (fournit aussi les listes du formulaire : clients, types, garanties)
+- [x] `PaymentSchedule` → `@Service` (échéancier suivi par le contrat) ; `markOverdue` y est déplacé depuis `PaymentService`
+- [x] `AgentContractsServlet` (`/agent/contracts`, `/admin/contracts`) → `AgentContractController`
+- [x] `ContractFormServlet` (`/agent/contracts/edit`) → `ContractFormController`
+- [x] `ContractActionServlet` (`/agent/contracts/action`, `/agent/contracts/terminate`) → `ContractActionController`
+- [x] `ClientContractsServlet` (`/client/contracts`) et `ClientGuaranteesServlet` (`/client/guarantees`) → `ClientContractController`
+- [x] `ContractExpirationListener` → `ContractExpirationJob` (`@Scheduled` toutes les heures, `@EnableScheduling` sur `AssurCy2000Application`)
 
-Responsable :
-- [ ] Compléter `ContractRepository` (existe déjà, avec `findByClientAndStatus`, `findByClient`, `findByClientWithGuarantees` et `countByClient`) avec les autres requêtes de `ContractDao` :
-  - [ ] `findById` avec garanties, garanties du type et contrat précédent (`join fetch`)
-  - [ ] `findAll`, `findRenewalOf`, `findMaxNumberWithPrefix`
-  - [ ] `search` (requête dynamique : une `@Query` avec paramètres facultatifs `(:x is null or ...)`, comme `UserRepository.searchByRole`)
-  - [ ] `countDistinctGuaranteesOfClient`, `countByStatus`
-  - [ ] `expireEndedBefore` → `@Modifying @Query("update Contract c set ...")`
-- [ ] `ContractService` → `@Service`
-- [ ] `AgentContractsServlet` (`/agent/contracts`, `/admin/contracts`) → `AgentContractController`
-- [ ] `ContractFormServlet` (`/agent/contracts/edit`) → `ContractFormController`
-- [ ] `ContractActionServlet` (`/agent/contracts/action`, `/agent/contracts/terminate`) → `ContractActionController`
-- [ ] `ClientContractsServlet` (`/client/contracts`) → `ClientContractController`
-- [ ] `ClientGuaranteesServlet` (`/client/guarantees`) → `ClientGuaranteeController`
-- [ ] `ContractExpirationListener` → méthode `@Scheduled(fixedRate = ...)` dans un `@Component`, et `@EnableScheduling` sur `AssurCy2000Application`
+### Tests à faire (contrats)
+Compte agent `agent@assurance.local`, puis admin et client.
+
+Liste et recherche (`/agent/contracts`)
+- [ ] Le contrat de démo s'affiche, avec le statut en libellé
+- [ ] Recherche par numéro, par nom de client, par email ; filtre par statut ; filtre par type ; « Réinitialiser »
+- [ ] Le numéro de contrat ouvre la page de détail ; `?id=abc` ou `?id=99999` → 404
+
+Création et modification (`/agent/contracts/edit`)
+- [ ] Choisir un type pré-remplit la prime et coche ses garanties
+- [ ] Erreurs affichées : aucun client, aucun type, fin avant début, prime négative ou texte, aucune garantie
+- [ ] Création valide : « Contrat CTR-2026-000X créé (en attente) », numéro qui s'incrémente, échéances créées
+- [ ] Modification : client et type verrouillés hors EN_ATTENTE ; changer les dates ou la prime met à jour les échéances
+
+Actions
+- [ ] Activer, suspendre, réactiver (messages sur la liste)
+- [ ] Résilier : page de confirmation, date hors période refusée, motif obligatoire ; échéances suivantes annulées
+- [ ] Renouveler : nouveau contrat EN_ATTENTE ouvert dans le formulaire ; second renouvellement refusé
+
+Client et admin
+- [ ] Client : `/client/contracts` (onglets par statut, détail avec garanties), `/client/guarantees`, contrat d'un autre client → 404
+- [ ] Admin : `/admin/contracts` en lecture ; une action (POST) → 403
+- [ ] Au démarrage, la tâche d'expiration tourne (message dans les logs s'il y a des contrats à expirer)
 
 ### Types d'assurance (2.3)
 Responsable :
-- [ ] `InsuranceTypeDao` → `InsuranceTypeRepository`
+- [x] `InsuranceTypeDao` → `InsuranceTypeRepository` (fait avec les contrats)
 - [ ] `InsuranceTypeService` → `@Service`
 - [ ] `AdminTypesServlet` (`/admin/types`) → `AdminInsuranceTypeController`
 
 ### Garanties (2.4)
 Responsable :
-- [ ] `GuaranteeDao` → `GuaranteeRepository`
+- [x] `GuaranteeDao` → `GuaranteeRepository` (fait avec les contrats ; noms : `findAllByOrderByNameAsc`, `findByActiveTrueOrderByNameAsc`)
 - [ ] `GuaranteeService` → `@Service`
 - [ ] `AgentGuaranteesServlet` (`/agent/guarantees`) → `AgentGuaranteeController`
 
 ### Paiements (2.6)
 Responsable :
-- [ ] `PaymentDao` → compléter `PaymentRepository` (existe déjà, avec `findByClient` pour le tableau de bord)
-- [ ] `PaymentService` et `PaymentSchedule` → `@Service`
+- [ ] `PaymentDao` → compléter `PaymentRepository` (existe déjà, avec `findByClient`, `findByContract` et `markOverdue`) : `findById` avec contrat et client, `findAll`, `countByClient`, `findUnpaidDueUntil`
+- [x] `PaymentSchedule` → `@Service` (fait avec les contrats)
+- [ ] `PaymentService` → `@Service` (`markOverdue` est maintenant dans `PaymentSchedule`, appelé par `ContractExpirationJob`)
 - [ ] `AgentPaymentsServlet` (`/agent/payments`, `/admin/payments`) → `AgentPaymentController`
 - [ ] `ClientPaymentsServlet` (`/client/payments`) → `ClientPaymentController`
 - [x] Copier `util/Formats.java` (utilisé par `AgentPaymentsServlet`)
